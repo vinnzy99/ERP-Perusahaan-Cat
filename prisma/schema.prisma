@@ -14,6 +14,7 @@ model Product {
   physical   Int
   reserved   Int       @default(0)
   projects   Project[]
+  orders     PurchaseOrder[]
 }
 model Project {
   id        Int       @id @default(autoincrement())
@@ -43,4 +44,15 @@ model StockMovement {
   qty       Int
   ref       String
   createdAt DateTime @default(now())
+}
+
+model PurchaseOrder {
+  id        Int     @id @default(autoincrement())
+  supplier  String
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+  qty       Int
+  cost      Int
+  received  Boolean @default(false)
+  paid      Boolean @default(false)
 }

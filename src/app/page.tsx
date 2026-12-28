@@ -6,7 +6,7 @@ async function reset() {
   await requireRole("admin");
   await run("/", async () => {
     if (process.env.DEMO_MODE !== "true") throw new Error("Demo mode nonaktif");
-    await db.$transaction(seed);
+    await db.$transaction(seed, { timeout: 30000 });
   });
 }
 export default async function Page({ searchParams }: { searchParams: Promise<{ err?: string }> }) {

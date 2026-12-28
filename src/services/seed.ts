@@ -3,6 +3,7 @@ export async function seed(tx: Prisma.TransactionClient) {
   await tx.payment.deleteMany();
   await tx.project.deleteMany();
   await tx.stockMovement.deleteMany();
+  await tx.purchaseOrder.deleteMany();
   await tx.product.deleteMany();
   for (const [name, litersCan, m2PerLiter, price, physical] of [
     ["Tembok Interior Putih 5L", 5, 11, 185000, 40],
