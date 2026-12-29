@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db, requireRole, rp, run } from "../../lib";
 import { moveStock } from "../../services/stock";
@@ -5,18 +6,26 @@ import { moveStock } from "../../services/stock";
 async function checkout(f: FormData) {
   "use server";
   await requireRole("admin", "sales");
-  await run("/pos", () => db.$transaction(async (tx) => {
-    let total = 0;
-    for (const p of await tx.product.findMany({ orderBy: { id: "asc" } })) {
-      const qty = z.coerce.number().int().min(0).parse(f.get(`q${p.id}`) ?? 0);
-      if (!qty) continue;
-      await moveStock(tx, p.id, -qty, 0, "out", "POS");
-      total += qty * p.price;
-    }
-    if (!total) throw new Error("Keranjang kosong");
-    await tx.payment.create({ data: { kind: "POS", amount: total } });
-  }));
+  let id = 0;
+  try {
+    id = await db.$transaction(async (tx) => {
+      const items: { name: string; qty: number; price: number }[] = [];
+      for (const p of await tx.product.findMany({ orderBy: { id: "asc" } })) {
+        const qty = z.coerce.number().int().min(0).parse(f.get(`q${p.id}`) ?? 0);
+        if (!qty) continue;
+        await moveStock(tx, p.id, -qty, 0, "out", "POS");
+        items.push({ name: p.name, qty, price: p.price });
+      }
+      if (!items.length) throw new Error("Keranjang kosong");
+      const amount = items.reduce((s, i) => s + i.qty * i.price, 0);
+      return (await tx.payment.create({ data: { kind: "POS", amount, items } })).id;
+    }, { timeout: 30000 });
+  } catch (e) {
+    await run("/pos", async () => { throw e; });
+  }
+  redirect(`/nota/${id}`);
 }
+
 export default async function Page({ searchParams }: { searchParams: Promise<{ err?: string }> }) {
   await requireRole("admin", "sales");
   const { err } = await searchParams;

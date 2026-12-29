@@ -36,6 +36,7 @@ model Payment {
   projectId Int?
   project   Project? @relation(fields: [projectId], references: [id])
   createdAt DateTime @default(now())
+  items     Json?
 }
 model StockMovement {
   id        Int      @id @default(autoincrement())
